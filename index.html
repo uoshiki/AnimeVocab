@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnimeVocab - 智能背词</title>
+    <style>
+        :root {
+            --bg-color: #0d1117; --panel-bg: #161b22; --card-bg: #0f131a;
+            --border-color: #30363d; --text-main: #c9d1d9; --text-muted: #8b949e;
+            --accent-pink: #f92672; --accent-pink-hover: #ff4081; --accent-green: #56d364;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color); color: var(--text-main);
+            height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+        }
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; max-width: 1400px; margin: 0 auto; width: 100%; }
+        .header-left { display: flex; align-items: center; gap: 12px; font-size: 1.2rem; font-weight: bold; color: var(--accent-pink); }
+        .header-left span { color: var(--text-muted); font-size: 0.9rem; font-weight: normal; margin-left: 8px; }
+        .header-right { display: flex; gap: 12px; }
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+        .btn-pink { background-color: var(--accent-pink); color: #fff; box-shadow: 0 0 10px rgba(249, 38, 114, 0.3); }
+        .btn-pink:hover { background-color: var(--accent-pink-hover); }
+        .btn-text { background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); }
+        .btn-text:hover { background: #21262d; color: var(--text-main); }
+        .btn-danger-text { color: #ff7b72; border-color: #ff7b72; }
+        .btn-danger-text:hover { background: rgba(255, 123, 114, 0.1); color: #ff7b72; }
+        .main-container { display: flex; gap: 24px; padding: 0 40px; max-width: 1400px; margin: 0 auto; width: 100%; flex: 1; min-height: 0; }
+        .left-column { flex: 0 0 450px; display: flex; flex-direction: column; gap: 20px; }
+        .card { background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .card-top { flex: none; min-height: 200px; position: relative; }
+        .word-title { font-size: 2.5rem; font-weight: bold; margin-bottom: 4px; letter-spacing: 2px; }
+        .divider { height: 1px; background: var(--border-color); margin-bottom: 16px; }
+        .meaning-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+        .meaning-label { font-size: 0.9rem; color: var(--text-muted); white-space: nowrap; }
+        .meaning-text { font-size: 1.2rem; color: var(--accent-green); font-weight: 500; flex: 1; word-break: break-all; }
+        .btn-audio { position: absolute; top: 0; right: 0; background: rgba(249, 38, 114, 0.1); color: var(--accent-pink); border: 1px solid rgba(249, 38, 114, 0.3); padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; }
+        .btn-audio:hover { background: rgba(249, 38, 114, 0.2); }
+        .card-bottom { flex: 1; justify-content: center; align-items: center; color: var(--text-muted); text-align: center; min-height: 250px; }
+        .empty-img-icon { font-size: 2rem; margin-bottom: 12px; opacity: 0.5; }
+        .right-column { flex: 1; display: flex; flex-direction: column; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; }
+        .right-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 0.9rem; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); display: inline-block; margin-right: 8px; }
+        .video-container { flex: 1; background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border-color); display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative; margin-bottom: 20px; }
+        .video-container video { width: 100%; height: 100%; object-fit: contain; }
+        .audio-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; }
+        .audio-placeholder h2 { font-size: 3rem; font-weight: 500; margin-bottom: 8px; letter-spacing: 4px;}
+        .audio-placeholder p { color: var(--text-muted); margin-bottom: 32px; font-size: 1rem; }
+        .play-controls { display: flex; gap: 16px; }
+        .btn-play { background: var(--accent-pink); color: #fff; border: none; padding: 12px 32px; border-radius: 30px; font-size: 1rem; font-weight: bold; cursor: pointer; box-shadow: 0 0 20px rgba(249, 38, 114, 0.4); }
+        .btn-slow { background: #21262d; color: var(--text-main); border: 1px solid var(--border-color); padding: 12px 24px; border-radius: 30px; font-size: 1rem; cursor: pointer; }
+        .right-footer { display: flex; justify-content: space-between; background: var(--card-bg); padding: 12px 16px; border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); }
+        .btn-delete { color: var(--accent-pink); background: none; border: none; cursor: pointer; }
+        .btn-delete:hover { text-decoration: underline; }
+        .footer { max-width: 1400px; margin: 0 auto; width: 100%; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+        .footer-left { font-size: 0.9rem; color: var(--text-muted); }
+        .footer-right { display: flex; gap: 12px; }
+        .btn-nav { background: #21262d; color: var(--text-main); border: 1px solid var(--border-color); padding: 10px 24px; border-radius: 6px; font-size: 0.95rem; cursor: pointer; }
+        .btn-nav.primary { background: var(--accent-pink); color: #fff; border-color: var(--accent-pink); }
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: var(--panel-bg); border: 1px solid var(--border-color); padding: 24px; border-radius: 12px; width: 90%; max-width: 500px; }
+        .modal-content h3 { margin-bottom: 16px; }
+        .modal-content textarea { width: 100%; height: 200px; background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); padding: 12px; border-radius: 8px; font-family: inherit; font-size: 1rem; resize: vertical; margin-bottom: 16px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            AnimeVocab <span>| <span id="currentIndexDisplay">0</span> / <span id="totalWordsDisplay">0</span></span>
+        </div>
+        <div class="header-right">
+            <button class="btn btn-pink" onclick="toggleImportModal()">批量导入生词表</button>
+            <button class="btn btn-text btn-danger-text" onclick="forceClear()">重置缓存</button>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div id="emptyState" style="flex: 1; display: flex; justify-content: center; align-items: center; color: #8b949e; font-size: 1.2rem; flex-direction: column; gap: 16px;">
+            <div>词库为空，请点击右上角导入单词。</div>
+        </div>
+
+        <div id="cardArea" style="display: none; width: 100%; gap: 24px;">
+            <div class="left-column">
+                <div class="card card-top">
+                    <button class="btn-audio" onclick="playTTS(wordsData[currentIndex].word)">
+                        <span>🔊</span> 朗读
+                    </button>
+                    <div class="word-title" id="currentWord">---</div>
+                    <div class="divider"></div>
+                    <div class="meaning-row">
+                        <span class="meaning-label">中文释义:</span>
+                        <span class="meaning-text" id="currentMeaning">...</span>
+                    </div>
+                </div>
+                
+                <div class="card card-bottom">
+                    <img id="currentImage" src="" style="display: none; width: 100%; height: 100%; object-fit: contain; border-radius: 8px;">
+                    <div id="imagePlaceholder">
+                        <div class="empty-img-icon">🖼️</div>
+                        <div class="empty-img-text">当前词暂未绑定动漫截图</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-column">
+                <div class="right-header">
+                    <div><span class="status-dot"></span>发音与记忆语境</div>
+                    <div class="hint-text">按空格键发音</div>
+                </div>
+                
+                <div class="video-container" id="videoContainer"></div>
+
+                <div class="right-footer">
+                    <div>快捷键: [← / →] 快速翻页, [空格] 发音</div>
+                    <button class="btn-delete" onclick="deleteCurrentWord()">删除此词</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer" id="footerArea" style="display: none;">
+        <div class="footer-left">共 <span id="footerTotal">0</span> 个学习词汇</div>
+        <div class="footer-right">
+            <button class="btn-nav" onclick="prevWord()">← 上一个</button>
+            <button class="btn-nav primary" onclick="nextWord()">下一个 →</button>
+        </div>
+    </footer>
+
+    <div class="modal-overlay" id="importModal">
+        <div class="modal-content">
+            <h3>批量导入单词</h3>
+            <textarea id="importTextarea" placeholder="每行输入一个日语单词，例如：&#10;食べる&#10;美味しい"></textarea>
+            <div class="modal-actions">
+                <button class="btn btn-text" onclick="toggleImportModal()">取消</button>
+                <button class="btn btn-pink" onclick="doImport()">确定导入</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // 🔴🔴🔴 在这里填入你的 Nadeshiko API Key 🔴🔴🔴
+    const NADESHIKO_API_KEY = ''; 
+
+    let wordsData = [];
+    let currentIndex = 0;
+
+    function init() {
+        try {
+            const saved = localStorage.getItem('anime_vocab_data');
+            if (saved) wordsData = JSON.parse(saved);
+        } catch (e) { wordsData = []; }
+        
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('importModal').style.display === 'flex') return; 
+            if (wordsData.length === 0) return;
+            if (e.code === 'ArrowLeft') { e.preventDefault(); prevWord(); }
+            if (e.code === 'ArrowRight') { e.preventDefault(); nextWord(); }
+            if (e.code === 'Space') { e.preventDefault(); playTTS(wordsData[currentIndex].word); }
+        });
+
+        render();
+    }
+
+    function forceClear() {
+        if (confirm('确定清空所有数据并重置吗？')) {
+            localStorage.removeItem('anime_vocab_data');
+            wordsData = []; currentIndex = 0; render();
+            alert('已重置。');
+        }
+    }
+
+    function saveData() { localStorage.setItem('anime_vocab_data', JSON.stringify(wordsData)); }
+
+    function toggleImportModal() {
+        const modal = document.getElementById('importModal');
+        modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function doImport() {
+        const text = document.getElementById('importTextarea').value;
+        if (!text.trim()) return alert('文本框是空的。');
+        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        let addedCount = 0;
+        lines.forEach(word => {
+            if (!wordsData.find(w => w.word === word)) {
+                wordsData.push({ word: word, meaning: '', video: '', image: '' });
+                addedCount++;
+            }
+        });
+        if (addedCount > 0) {
+            saveData();
+            currentIndex = wordsData.length - addedCount;
+            render();
+        } else { alert('输入的单词都已经在词库里了。'); }
+        toggleImportModal();
+        document.getElementById('importTextarea').value = '';
+    }
+
+    function deleteCurrentWord() {
+        if (wordsData.length === 0) return;
+        if (confirm('删除当前单词？')) {
+            wordsData.splice(currentIndex, 1);
+            if (currentIndex >= wordsData.length) currentIndex = Math.max(0, wordsData.length - 1);
+            saveData(); render();
+        }
+    }
+
+    function prevWord() { if (currentIndex > 0) { currentIndex--; render(); } }
+    function nextWord() { if (currentIndex < wordsData.length - 1) { currentIndex++; render(); } }
+
+    function render() {
+        document.getElementById('currentIndexDisplay').textContent = wordsData.length > 0 ? currentIndex + 1 : 0;
+        document.getElementById('totalWordsDisplay').textContent = wordsData.length;
+        document.getElementById('footerTotal').textContent = wordsData.length;
+
+        if (wordsData.length === 0) {
+            document.getElementById('emptyState').style.display = 'flex';
+            document.getElementById('cardArea').style.display = 'none';
+            document.getElementById('footerArea').style.display = 'none';
+            return;
+        }
+
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('cardArea').style.display = 'flex';
+        document.getElementById('footerArea').style.display = 'flex';
+
+        const item = wordsData[currentIndex];
+        document.getElementById('currentWord').textContent = item.word;
+        
+        const meaningEl = document.getElementById('currentMeaning');
+        if (item.meaning) {
+            meaningEl.textContent = item.meaning;
+            meaningEl.style.color = 'var(--accent-green)';
+        } else {
+            meaningEl.textContent = '正在查翻译...';
+            meaningEl.style.color = 'var(--text-muted)';
+            fetchMeaning(item.word).then(translated => {
+                if (translated) {
+                    item.meaning = translated;
+                    saveData();
+                    if (wordsData[currentIndex].word === item.word) {
+                        meaningEl.textContent = translated;
+                        meaningEl.style.color = 'var(--accent-green)';
+                    }
+                } else {
+                    if (wordsData[currentIndex].word === item.word) meaningEl.textContent = '未找到释义';
+                }
+            });
+        }
+
+        const imageEl = document.getElementById('currentImage');
+        const imgPlaceholder = document.getElementById('imagePlaceholder');
+        if (item.image) {
+            imageEl.src = item.image;
+            imageEl.style.display = 'block';
+            imgPlaceholder.style.display = 'none';
+        } else {
+            imageEl.style.display = 'none';
+            imgPlaceholder.style.display = 'block';
+        }
+
+        const videoContainer = document.getElementById('videoContainer');
+        if (item.video) {
+            videoContainer.innerHTML = `<video src="${item.video}" controls playsinline autoplay></video>`;
+            window.speechSynthesis.cancel();
+        } else {
+            videoContainer.innerHTML = `
+                <div class="audio-placeholder">
+                    <h2>${item.word}</h2>
+                    <p>[ ${item.word} ]</p>
+                    <div class="play-controls">
+                        <button class="btn-play" onclick="playTTS('${item.word}')"><span>🔊</span> 标准发音 (0.9x)</button>
+                        <button class="btn-slow" onclick="playTTS('${item.word}', true)">0.7x 慢速</button>
+                    </div>
+                    <div style="margin-top:20px; font-size:0.8rem; color:#8b949e;" id="videoLoadingTip">
+                        (正在请求动漫片段...)
+                    </div>
+                </div>
+            `;
+            if (NADESHIKO_API_KEY && NADESHIKO_API_KEY.trim() !== '') {
+                fetchNadeshiko(item.word);
+            } else {
+                document.getElementById('videoLoadingTip').textContent = '(未配置 Nadeshiko Key，仅语音朗读)';
+            }
+        }
+    }
+
+    // 走本地代理，解决跨域
+    async function fetchMeaning(word) {
+        try {
+            const url = `/proxy/translate?q=${encodeURIComponent(word)}&langpair=ja|zh-CN`;
+            const res = await fetch(url);
+            const data = await res.json();
+            let text = data.responseData.translatedText;
+            if (text && !text.toLowerCase().includes('mymemory warning')) return text;
+            return '';
+        } catch (e) { console.error(e); return ''; }
+    }
+
+    // 走本地代理，解决跨域
+    async function fetchNadeshiko(word) {
+        const tipEl = document.getElementById('videoLoadingTip');
+        try {
+            const res = await fetch(`/proxy/nadeshiko`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${NADESHIKO_API_KEY}`
+                },
+                body: JSON.stringify({ query: { search: word }, pagination: { limit: 1 } })
+            });
+            
+            if (!res.ok) {
+                if (tipEl) tipEl.textContent = `(请求失败，错误码: ${res.status})`;
+                return;
+            }
+            
+            const data = await res.json();
+            const segments = data.segments || [];
+            
+            if (segments.length > 0) {
+                const seg = segments[0];
+                const item = wordsData[currentIndex];
+                if (item && item.word === word) {
+                    item.video = seg.urls?.video_url || '';
+                    item.image = seg.urls?.image_url || '';
+                    saveData();
+                    render();
+                }
+            } else {
+                if (tipEl) tipEl.textContent = '(未找到该词的动漫片段)';
+            }
+        } catch (e) {
+            console.error(e);
+            if (tipEl) tipEl.textContent = '(网络错误)';
+        }
+    }
+
+    function playTTS(text, isSlow = false) {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ja-JP';
+        utterance.rate = isSlow ? 0.7 : 0.9;
+        const voices = window.speechSynthesis.getVoices();
+        const jaVoice = voices.find(v => v.lang.includes('ja') || v.lang.includes('JP'));
+        if (jaVoice) utterance.voice = jaVoice;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    init();
+</script>
+</body>
+</html>
